@@ -2,5 +2,5 @@ CMakeFiles/
 CMakeCache.txt
 code
 cmake_install.cmake
-Makefile
 *.o
+test1.txt
