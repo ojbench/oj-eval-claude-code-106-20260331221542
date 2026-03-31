@@ -5,30 +5,54 @@ using namespace std;
 
 vector<int> adj[100005];
 int n, k;
+int subtreeSize[100005];
 
-// DFS to calculate the size of a subtree, avoiding node 'exclude'
-int dfs(int u, int parent, int exclude) {
-    if (u == exclude) return 0;
-
-    int size = 1;
+// DFS to calculate subtree sizes rooted at node 1
+void calcSubtreeSize(int u, int parent) {
+    subtreeSize[u] = 1;
     for (int v : adj[u]) {
-        if (v != parent && v != exclude) {
-            size += dfs(v, u, exclude);
+        if (v != parent) {
+            calcSubtreeSize(v, u);
+            subtreeSize[u] += subtreeSize[v];
         }
     }
-    return size;
 }
 
 // Check if removing node 'u' satisfies the condition
-bool checkNode(int u) {
-    // For each neighbor of u, calculate the subtree size
-    for (int neighbor : adj[u]) {
-        int subtreeSize = dfs(neighbor, u, u);
-        if (subtreeSize > k) {
+// parent is the parent of u in the rooted tree
+bool checkNode(int u, int parent) {
+    // Check all children subtrees
+    for (int v : adj[u]) {
+        if (v != parent) {
+            // v is a child of u, check its subtree size
+            if (subtreeSize[v] > k) {
+                return false;
+            }
+        }
+    }
+
+    // Check the "parent" component (if u is not the root)
+    if (parent != -1) {
+        int parentComponentSize = n - subtreeSize[u];
+        if (parentComponentSize > k) {
             return false;
         }
     }
+
     return true;
+}
+
+// DFS to check all nodes
+void checkAllNodes(int u, int parent, vector<int>& validNodes) {
+    if (checkNode(u, parent)) {
+        validNodes.push_back(u);
+    }
+
+    for (int v : adj[u]) {
+        if (v != parent) {
+            checkAllNodes(v, u, validNodes);
+        }
+    }
 }
 
 int main() {
@@ -41,14 +65,13 @@ int main() {
         adj[b].push_back(a);
     }
 
+    // Root the tree at node 1 and calculate subtree sizes
+    calcSubtreeSize(1, -1);
+
     vector<int> validNodes;
 
-    // Check each node
-    for (int u = 1; u <= n; u++) {
-        if (checkNode(u)) {
-            validNodes.push_back(u);
-        }
-    }
+    // Check all nodes
+    checkAllNodes(1, -1, validNodes);
 
     if (validNodes.empty()) {
         cout << "None" << endl;
